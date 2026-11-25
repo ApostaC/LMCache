@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "lmcache_l1_index_rs"
+version = "0.0.1"
+edition = "2021"
+
+[lib]
+name = "lmcache_l1_index_rs"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Disable extension-module for cargo test so test binaries link to libpython.
+default = ["extension-module"]
+extension-module = ["pyo3/extension-module"]
+
+[dependencies]
+# abi3-py310: one wheel for every CPython >= 3.10.
+pyo3 = { version = "0.24", features = ["abi3-py310"] }
+# HashTable lets us look up and insert with a hash computed once per key.
+hashbrown = { version = "0.15", default-features = false, features = ["inline-more"] }
+foldhash = "0.1"
+parking_lot = "0.12"
+
+[build-dependencies]
+# Part 2 probe: compiles csrc/lmcache_native/ttl_lock.cpp and cpp/ttl_lock_ffi.cpp.
+cc = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

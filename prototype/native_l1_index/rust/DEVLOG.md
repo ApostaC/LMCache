@@ -77,6 +77,15 @@ Each entry: what went wrong, and what caught it.
 No bug was caught by the Python smoke script: it passed on its first run,
 and again after the LRU rewrite.
 
+8. **Contract suite: 54 passed on the first run.** The testbed session's
+   `prototype/native_l1_index/tests` (commit 620f722d8, run with `-k rust`)
+   was run against the final wheel in a throwaway venv, with no changes
+   needed. It finished in 0.11 s. The C++ module also passes all 54 at that
+   commit, per its session's note.
+8b. **isort relabeled one import in `smoke.py`** at commit time (`interface`
+   is imported through a `sys.path` insert, so isort files it under
+   "Third Party"). Caught by the pre-commit hook; a cosmetic fix.
+
 ## Design
 
 - **Sharding.** 64 shards, each a `parking_lot::Mutex<Shard>` aligned to

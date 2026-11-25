@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Python extension modules resolve libpython symbols at import time. maturin
+# passes these flags itself; plain `cargo build` on macOS needs them here.
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]
+
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]

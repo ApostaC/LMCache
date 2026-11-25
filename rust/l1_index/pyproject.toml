@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+requires = ["maturin>=1.8"]
+build-backend = "maturin"
+
+[project]
+name = "lmcache_l1_index_rs"
+dynamic = ["version"]
+description = "Prototype: Rust (PyO3) L1 object index for LMCache (not for release)."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.maturin]
+bindings = "pyo3"
+module-name = "lmcache_l1_index_rs"

@@ -27,6 +27,13 @@ class CommonExtSpec:
     name: str
     sources: list[str]
     include_dirs: list[str]
+    # Package the module is built into; "" builds a top-level module.
+    package: str = "lmcache"
+    extra_cxx_flags: tuple[str, ...] = ()
+    # False builds a plain pybind11 module that does not link libtorch, so it
+    # imports without ``import torch`` first. Torch's bundled pybind11 headers
+    # are still used.
+    link_torch: bool = True
 
 
 COMMON_EXTENSIONS: list[CommonExtSpec] = [
@@ -65,6 +72,20 @@ COMMON_EXTENSIONS: list[CommonExtSpec] = [
             "csrc/storage_backends/fs",
         ],
     ),
+    # Prototype for the Rust-vs-C++ comparison; top-level module name as
+    # required by prototype/native_l1_index/interface.py.
+    CommonExtSpec(
+        name="lmcache_l1_index_cpp",
+        sources=[
+            "csrc/l1_index/l1_index.cpp",
+            "csrc/l1_index/pybind.cpp",
+        ],
+        include_dirs=["csrc/l1_index"],
+        package="",
+        link_torch=False,
+        # Heterogeneous unordered_map lookup (no key copy per lookup).
+        extra_cxx_flags=("-std=c++20",),
+    ),
 ]
 
 
@@ -82,20 +103,35 @@ def build_common_cpp(
         ``(ext_modules, cmdclass)`` tuple.
     """
     # Third Party
+    from setuptools.extension import Extension
     from torch.utils import cpp_extension
 
-    ext_modules = [
-        cpp_extension.CppExtension(
-            "lmcache." + spec.name,
-            sources=spec.sources,
-            include_dirs=[str(ROOT_DIR / d) for d in spec.include_dirs],
-            extra_compile_args={
-                "cxx": (
-                    (profile.extra_cxx_flags_for(spec) if profile else []) + ["-O3"]
-                ),
-            },
-        )
-        for spec in COMMON_EXTENSIONS
-    ]
+    ext_modules = []
+    for spec in COMMON_EXTENSIONS:
+        name = f"{spec.package}.{spec.name}" if spec.package else spec.name
+        include_dirs = [str(ROOT_DIR / d) for d in spec.include_dirs]
+        extra_compile_args = {
+            "cxx": (
+                (profile.extra_cxx_flags_for(spec) if profile else [])
+                + list(spec.extra_cxx_flags)
+                + ["-O3"]
+            ),
+        }
+        if spec.link_torch:
+            ext = cpp_extension.CppExtension(
+                name,
+                sources=spec.sources,
+                include_dirs=include_dirs,
+                extra_compile_args=extra_compile_args,
+            )
+        else:
+            ext = Extension(
+                name,
+                sources=spec.sources,
+                include_dirs=include_dirs + cpp_extension.include_paths(),
+                extra_compile_args=extra_compile_args,
+                language="c++",
+            )
+        ext_modules.append(ext)
     cmdclass = {"build_ext": cpp_extension.BuildExtension}
     return ext_modules, cmdclass
